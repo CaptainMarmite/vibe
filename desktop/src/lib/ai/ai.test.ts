@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_AI, migrateLegacy, modernizePrompt, presetPrompt } from './config'
-import { chunkLines, createClient, fillPrompt, inputBudgetBytes, testConnection } from './client'
+import { chunkLines, createClient, fillPrompt, inputBudgetBytes, testConnection, wantsTimestamps } from './client'
 
 const fetchMock = vi.fn()
 vi.mock('@tauri-apps/plugin-http', () => ({ fetch: (...args: unknown[]) => fetchMock(...args) }))
@@ -40,6 +40,19 @@ describe('fillPrompt', () => {
 		expect(fillPrompt('{language}: {transcript} / {speakers}', { transcript: 'hi', language: 'Hebrew', speakers: 'A, B' })).toBe('Hebrew: hi / A, B')
 		expect(fillPrompt('old %s', { text: 'hi' })).toBe('old hi')
 		expect(fillPrompt('{text}', { transcript: 'hi' })).toBe('hi')
+	})
+
+	it('fills {timed_transcript} with the transcript the caller chose', () => {
+		expect(fillPrompt('A {timed_transcript} B', { transcript: '[00:01] hi' })).toBe('A [00:01] hi B')
+	})
+})
+
+describe('key-points preset', () => {
+	it('is the offline default and asks for timestamps', () => {
+		expect(DEFAULT_AI.connection.platform).toBe('ollama')
+		expect(DEFAULT_AI.tasks.summary.preset).toBe('key-points')
+		expect(wantsTimestamps(presetPrompt('key-points'))).toBe(true)
+		expect(wantsTimestamps(presetPrompt('summary'))).toBe(false)
 	})
 })
 
@@ -120,7 +133,7 @@ describe('createClient', () => {
 
 	it('reports a working connection with its latency', async () => {
 		fetchMock.mockResolvedValue({ ok: true, json: async () => ({ content: [{ text: 'OK' }] }) })
-		const result = await testConnection(DEFAULT_AI.connection)
+		const result = await testConnection({ ...DEFAULT_AI.connection, platform: 'claude' })
 		expect(result).toMatchObject({ ok: true, reply: 'OK' })
 	})
 })

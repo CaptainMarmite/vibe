@@ -31,11 +31,17 @@ export function utf8Bytes(value: string) {
 	return bytes
 }
 
-/** Fill `{transcript}`, `{text}`, `{language}`, `{speakers}`; `%s` still works for old prompts. */
+/**
+ * Fill `{transcript}`, `{timed_transcript}`, `{text}`, `{language}`, `{speakers}`; `%s` still works
+ * for old prompts. Both transcript placeholders take `transcript`: the caller passes the timed text
+ * when the prompt asks for it (see {@link wantsTimestamps}).
+ */
 export function fillPrompt(template: string, values: { transcript?: string; text?: string; language?: string; speakers?: string }) {
 	const body = values.transcript ?? values.text ?? ''
 	return template
 		.replace(/%s/g, body)
+		.split(PLACEHOLDERS.timedTranscript)
+		.join(values.transcript ?? body)
 		.split(PLACEHOLDERS.transcript)
 		.join(values.transcript ?? body)
 		.split(PLACEHOLDERS.text)
@@ -44,6 +50,11 @@ export function fillPrompt(template: string, values: { transcript?: string; text
 		.join(values.language ?? '')
 		.split(PLACEHOLDERS.speakers)
 		.join(values.speakers ?? '')
+}
+
+/** The prompt wants every transcript line prefixed with its timestamp. */
+export function wantsTimestamps(template: string) {
+	return template.includes(PLACEHOLDERS.timedTranscript)
 }
 
 /**

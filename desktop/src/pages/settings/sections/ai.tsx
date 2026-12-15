@@ -49,6 +49,7 @@ function PlatformOption({ platform }: { platform: AiPlatform }) {
 /** The preset name for a task's row: "Meeting notes", or "Custom prompt" once edited. */
 export function presetLabel(preset: string) {
 	const labels: Record<string, () => string> = {
+		'key-points': m.presetKeyPoints,
 		summary: m.presetSummary,
 		'meeting-notes': m.presetMeetingNotes,
 		tldr: m.presetTldr,

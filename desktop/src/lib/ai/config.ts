@@ -49,6 +49,8 @@ export interface AiSettings {
 
 export const PLACEHOLDERS = {
 	transcript: '{transcript}',
+	/** The transcript with a `[mm:ss]` timestamp on every line, so key points can point back into the video. */
+	timedTranscript: '{timed_transcript}',
 	text: '{text}',
 	language: '{language}',
 	speakers: '{speakers}',
@@ -64,6 +66,11 @@ export interface Preset {
 
 /** Starting points. Picking one fills the prompt; editing the prompt makes it "custom". */
 export const presets: Preset[] = [
+	{
+		id: 'key-points',
+		task: 'summary',
+		prompt: `${RULE}\n\nWrite a structured synthesis of this transcript in {language} using markdown. Each transcript line starts with its [mm:ss] timestamp. Use exactly these four sections, with their headings written in {language}:\n\n## Overview\nTwo or three sentences: what this is about, who is speaking, and the main conclusion.\n\n## Synthesis\nThe content as clear prose, grouped by topic under ### headings, in the order it was discussed. Keep facts, figures, names and definitions exactly as stated; do not invent anything.\n\n## Key points\nA numbered list of the 5-10 most important points, most important first. End each point with the timestamp where it is said, like [12:34].\n\n## Action items\nA checklist of tasks or next steps. Omit this section entirely if there are none.\n\n"""\n{timed_transcript}\n"""`,
+	},
 	{
 		id: 'summary',
 		task: 'summary',
@@ -112,8 +119,9 @@ export function presetPrompt(id: string) {
 
 export const DEFAULT_AI: AiSettings = {
 	connection: {
-		platform: 'claude',
-		model: defaultModel('claude'),
+		// This fork runs 100 % offline: a local Ollama is the default, never a cloud API.
+		platform: 'ollama',
+		model: defaultModel('ollama'),
 		contextTokens: 65_536,
 		claudeApiKey: '',
 		ollamaBaseUrl: 'http://localhost:11434',
@@ -121,7 +129,7 @@ export const DEFAULT_AI: AiSettings = {
 		openaiApiKey: '',
 	},
 	tasks: {
-		summary: { enabled: false, autoOnFinish: false, preset: 'summary', prompt: presetPrompt('summary') },
+		summary: { enabled: false, autoOnFinish: false, preset: 'key-points', prompt: presetPrompt('key-points') },
 		dictation: { enabled: false, preset: 'punctuation', prompt: presetPrompt('punctuation') },
 	},
 }
