@@ -25,6 +25,7 @@
 	"changeFile": "Endre fil",
 	"changeFiles": "Endre filer",
 	"changeModelsFolder": "Endre modellmappe",
+	"changeModelsFolderInfo": "Bare talegjenkjenningsmodeller (Whisper). KI-modeller for sammendrag blir i LM Studio.",
 	"characters": "tegn",
 	"checkError": "Kontroll mislyktes",
 	"checkLoading": "Kontrollerer",

@@ -25,6 +25,7 @@
 	"changeFile": "Datei ändern",
 	"changeFiles": "Dateien ändern",
 	"changeModelsFolder": "Modellordner ändern",
+	"changeModelsFolderInfo": "Nur Spracherkennungsmodelle (Whisper). KI-Modelle für Zusammenfassungen bleiben in LM Studio.",
 	"characters": "Zeichen",
 	"checkError": "Prüfung fehlgeschlagen",
 	"checkLoading": "Wird geprüft",

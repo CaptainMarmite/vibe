@@ -25,6 +25,7 @@
 	"changeFile": "Canviar fitxer",
 	"changeFiles": "Canviar fitxers",
 	"changeModelsFolder": "Canviar carpeta de models",
+	"changeModelsFolderInfo": "Només models de reconeixement de veu (Whisper). Els models d'IA per als resums es queden a LM Studio.",
 	"characters": "caràcters",
 	"checkError": "Comprovació fallida",
 	"checkLoading": "Comprovant",

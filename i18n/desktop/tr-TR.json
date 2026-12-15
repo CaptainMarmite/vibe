@@ -25,6 +25,7 @@
 	"changeFile": "Dosyayı Değiştir",
 	"changeFiles": "Dosyaları Değiştir",
 	"changeModelsFolder": "Model Klasörünü Değiştir",
+	"changeModelsFolderInfo": "Yalnızca konuşma tanıma modelleri (Whisper). Özetler için yapay zekâ modelleri LM Studio'da kalır.",
 	"characters": "karakterler",
 	"checkError": "Kontrol başarısız oldu",
 	"checkLoading": "Kontrol ediliyor",

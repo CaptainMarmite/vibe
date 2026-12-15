@@ -25,6 +25,7 @@
 	"changeFile": "फ़ाइल बदलें",
 	"changeFiles": "फ़ाइलें बदलें",
 	"changeModelsFolder": "मॉडल्स फ़ोल्डर बदलें",
+	"changeModelsFolderInfo": "केवल वाक् पहचान मॉडल (Whisper)। सारांश के AI मॉडल LM Studio में ही रहते हैं।",
 	"characters": "अक्षर",
 	"checkError": "जाँच विफल रही",
 	"checkLoading": "चेकिंग",

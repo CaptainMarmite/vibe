@@ -25,6 +25,7 @@
 	"changeFile": "更改文件",
 	"changeFiles": "更改文件",
 	"changeModelsFolder": "更改模型文件夹",
+	"changeModelsFolderInfo": "仅用于语音识别模型 (Whisper)。用于摘要的 AI 模型仍保留在 LM Studio 中。",
 	"characters": "字符数",
 	"checkError": "检查失败",
 	"checkLoading": "检查",

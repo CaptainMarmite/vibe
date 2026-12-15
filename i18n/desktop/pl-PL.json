@@ -25,6 +25,7 @@
 	"changeFile": "Zmień plik",
 	"changeFiles": "Zmień pliki",
 	"changeModelsFolder": "Zmień folder modeli",
+	"changeModelsFolderInfo": "Tylko modele rozpoznawania mowy (Whisper). Modele AI do podsumowań zostają w LM Studio.",
 	"characters": "znaki",
 	"checkError": "Sprawdzenie nie powiodło się",
 	"checkLoading": "Sprawdzanie",

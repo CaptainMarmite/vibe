@@ -25,6 +25,7 @@
 	"changeFile": "파일 변경하기",
 	"changeFiles": "파일 변경하기",
 	"changeModelsFolder": "모델 폴더 변경",
+	"changeModelsFolderInfo": "음성 인식 모델(Whisper) 전용입니다. 요약용 AI 모델은 LM Studio에 그대로 둡니다.",
 	"characters": "자",
 	"checkError": "확인 실패",
 	"checkLoading": "확인 중",

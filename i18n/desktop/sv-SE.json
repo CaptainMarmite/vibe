@@ -25,6 +25,7 @@
 	"changeFile": "byt fil",
 	"changeFiles": "Ändra filer",
 	"changeModelsFolder": "Byt modellmapp",
+	"changeModelsFolderInfo": "Endast taligenkänningsmodeller (Whisper). AI-modeller för sammanfattningar ligger kvar i LM Studio.",
 	"characters": "tecken",
 	"checkError": "Kontrollen misslyckades",
 	"checkLoading": "Kontroll",

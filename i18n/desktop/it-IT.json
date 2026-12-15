@@ -25,6 +25,7 @@
 	"changeFile": "Cambia file",
 	"changeFiles": "Cambia files",
 	"changeModelsFolder": "Seleziona la cartella dei modelli",
+	"changeModelsFolderInfo": "Solo modelli di riconoscimento vocale (Whisper). I modelli di IA per i riassunti restano in LM Studio.",
 	"characters": "caratteri",
 	"checkError": "Controllo fallito",
 	"checkLoading": "Controllo",

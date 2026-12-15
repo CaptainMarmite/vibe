@@ -25,6 +25,7 @@
 	"changeFile": "Cambiar archivo",
 	"changeFiles": "Cambiar archivos",
 	"changeModelsFolder": "Cambiar el directorio de los modelos",
+	"changeModelsFolderInfo": "Solo modelos de reconocimiento de voz (Whisper). Los modelos de IA para resúmenes se quedan en LM Studio.",
 	"characters": "caracteres",
 	"checkError": "La verificación falló",
 	"checkLoading": "Verificando",

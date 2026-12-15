@@ -25,6 +25,7 @@
 	"changeFile": "ファイルを変更",
 	"changeFiles": "ファイルを変更",
 	"changeModelsFolder": "モデルフォルダを変更",
+	"changeModelsFolderInfo": "音声認識モデル (Whisper) 専用です。要約用の AI モデルは LM Studio に置いたままにします。",
 	"characters": "文字数",
 	"checkError": "チェック失敗",
 	"checkLoading": "確認中",

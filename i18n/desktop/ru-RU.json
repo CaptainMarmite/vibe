@@ -25,6 +25,7 @@
 	"changeFile": "Заменить файл",
 	"changeFiles": "Заменить файлы",
 	"changeModelsFolder": "Изменить папку для хранения моделей",
+	"changeModelsFolderInfo": "Только модели распознавания речи (Whisper). Модели ИИ для резюме остаются в LM Studio.",
 	"characters": "Символы",
 	"checkError": "Проверка завершилась ошибкой",
 	"checkLoading": "Проверка",

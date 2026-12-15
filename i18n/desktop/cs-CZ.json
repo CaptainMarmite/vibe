@@ -25,6 +25,7 @@
 	"changeFile": "Změnit soubor",
 	"changeFiles": "Změnit soubory",
 	"changeModelsFolder": "Změnit složku s modely",
+	"changeModelsFolderInfo": "Pouze modely rozpoznávání řeči (Whisper). AI modely pro shrnutí zůstávají v LM Studiu.",
 	"characters": "znaků",
 	"checkError": "Kontrola selhala",
 	"checkLoading": "Kontrola",

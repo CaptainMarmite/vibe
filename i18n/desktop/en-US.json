@@ -25,6 +25,7 @@
 	"changeFile": "Change File",
 	"changeFiles": "Change Files",
 	"changeModelsFolder": "Change Models Folder",
+	"changeModelsFolderInfo": "Speech recognition models only (Whisper). AI models for summaries stay in LM Studio.",
 	"characters": "characters",
 	"checkError": "Check failed",
 	"checkLoading": "Checking",

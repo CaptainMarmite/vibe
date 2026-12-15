@@ -25,6 +25,7 @@
 	"changeFile": "Thay đổi tệp",
 	"changeFiles": "Thay đổi các tệp",
 	"changeModelsFolder": "Thay đổi thư mục Mô hình",
+	"changeModelsFolderInfo": "Chỉ dành cho mô hình nhận dạng giọng nói (Whisper). Mô hình AI để tóm tắt vẫn nằm trong LM Studio.",
 	"characters": "Ký tự",
 	"checkError": "kiểm tra thất bại",
 	"checkLoading": "Kiểm tra",

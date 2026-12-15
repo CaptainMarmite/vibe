@@ -25,6 +25,7 @@
 	"changeFile": "שנה קובץ",
 	"changeFiles": "שנה קבצים",
 	"changeModelsFolder": "שנה תיקיית מודלים",
+	"changeModelsFolderInfo": "מודלים לזיהוי דיבור בלבד (Whisper). מודלי AI לסיכומים נשארים ב-LM Studio.",
 	"characters": "תווים",
 	"checkError": "הבדיקה נכשלה",
 	"checkLoading": "בודק",
