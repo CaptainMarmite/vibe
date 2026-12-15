@@ -1,11 +1,12 @@
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { Check, ChevronRight, Copy, ExternalLink } from 'lucide-react'
-import { siClaude, siOllama } from 'simple-icons'
+import { useState } from 'react'
+import { Check, ChevronRight, Copy, ExternalLink, RefreshCw } from 'lucide-react'
+import { siClaude, siLmstudio, siOllama } from 'simple-icons'
 import { OPENAI_PATH } from '~/components/brand-glyph'
 import { m } from '~/paraglide/messages.js'
 import { ReactComponent as LinkIcon } from '~/icons/link.svg'
 import * as config from '~/lib/config'
-import { defaultModel, type AiPlatform, type AiSettings } from '~/lib/ai'
+import { LMSTUDIO_BASE_URL, defaultModel, listModels, type AiConnection, type AiPlatform, type AiSettings } from '~/lib/ai'
 import NumberField from '~/components/number-field'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
@@ -29,9 +30,47 @@ function LabelWithLink({ label, tooltip, onClick }: { label: string; tooltip: st
 
 /** Brand marks for the providers, so the picker reads at a glance. */
 const platformIcons: Record<AiPlatform, { path: string; title: string }> = {
+	lmstudio: { path: siLmstudio.path, title: siLmstudio.title },
 	claude: { path: siClaude.path, title: siClaude.title },
 	ollama: { path: siOllama.path, title: siOllama.title },
 	openai: { path: OPENAI_PATH, title: 'OpenAI' },
+}
+
+const platformNames: Partial<Record<AiPlatform, string>> = { lmstudio: 'LM Studio / Bionic', openai: 'OpenAI Compatible' }
+
+/**
+ * The model name, with the models the local server reports one click away: LM Studio's ids are
+ * long, and a typo there is the usual reason a summary fails.
+ */
+function ModelField({ connection, onChange }: { connection: AiConnection; onChange: (model: string) => void }) {
+	const [models, setModels] = useState<string[] | null>(null)
+	const [loading, setLoading] = useState(false)
+	const listId = `ai-models-${connection.platform}`
+	async function refresh() {
+		setLoading(true)
+		const found = await listModels(connection)
+		setModels(found)
+		setLoading(false)
+		if (found.length > 0 && !found.includes(connection.model)) onChange(found[0])
+	}
+	return (
+		<span className="flex items-center gap-1">
+			<Input
+				value={connection.model}
+				onChange={(e) => onChange(e.target.value)}
+				placeholder={defaultModel(connection.platform)}
+				list={listId}
+				className={`w-56 ${rowControlClass}`}
+			/>
+			<datalist id={listId}>
+				{(models ?? []).map((model) => (
+					<option key={model} value={model} />
+				))}
+			</datalist>
+			<IconAction label={m.aiDetectModels()} icon={loading ? <Spinner className="h-3.5 w-3.5" /> : <RefreshCw />} onClick={() => void refresh()} />
+			{models !== null && models.length === 0 && <span className="text-xs text-destructive">{m.aiNoModelsFound()}</span>}
+		</span>
+	)
 }
 
 function PlatformOption({ platform }: { platform: AiPlatform }) {
@@ -41,7 +80,7 @@ function PlatformOption({ platform }: { platform: AiPlatform }) {
 			<svg viewBox="0 0 24 24" role="img" aria-hidden className="h-4 w-4 shrink-0">
 				<path d={icon.path} fill="currentColor" />
 			</svg>
-			<span className="capitalize">{platform === 'openai' ? 'OpenAI Compatible' : platform}</span>
+			<span className="capitalize">{platformNames[platform] ?? platform}</span>
 		</span>
 	)
 }
@@ -103,7 +142,7 @@ export function AiSection({ vm, onOpenPrompt }: { vm: SettingsViewModel; onOpenP
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
-							{(['claude', 'ollama', 'openai'] as const).map((name) => (
+							{(['lmstudio', 'ollama', 'openai', 'claude'] as const).map((name) => (
 								<SelectItem key={name} value={name}>
 									<PlatformOption platform={name} />
 								</SelectItem>
@@ -139,6 +178,22 @@ export function AiSection({ vm, onOpenPrompt }: { vm: SettingsViewModel; onOpenP
 								placeholder={defaultModel('claude')}
 								className={`w-64 ${rowControlClass}`}
 							/>
+						</SettingsRow>
+					</>
+				)}
+
+				{connection.platform === 'lmstudio' && (
+					<>
+						<SettingsRow label={m.baseUrl()} description={m.lmstudioInfo()}>
+							<Input
+								value={connection.lmstudioBaseUrl ?? LMSTUDIO_BASE_URL}
+								onChange={(e) => setConnection({ lmstudioBaseUrl: e.target.value })}
+								placeholder={LMSTUDIO_BASE_URL}
+								className={`w-64 ${rowControlClass}`}
+							/>
+						</SettingsRow>
+						<SettingsRow label={m.llmModel()} description={m.aiDetectModelsInfo()}>
+							<ModelField connection={connection} onChange={(model) => setConnection({ model })} />
 						</SettingsRow>
 					</>
 				)}

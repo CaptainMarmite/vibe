@@ -1,5 +1,5 @@
 import { fetch } from '@tauri-apps/plugin-http'
-import { PLACEHOLDERS, type AiConnection } from './config'
+import { PLACEHOLDERS, lmstudioBaseUrl, type AiConnection } from './config'
 
 /** Output ceiling; the input side of the context is what is left after it and a margin. */
 const MAX_OUTPUT_TOKENS = 8_192
@@ -167,7 +167,10 @@ class Ollama implements AiClient {
 }
 
 class OpenAICompatible implements AiClient {
-	constructor(private connection: AiConnection) {}
+	constructor(
+		private connection: AiConnection,
+		private label = 'OpenAI',
+	) {}
 	private url() {
 		return `${(this.connection.openaiBaseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '')}/chat/completions`
 	}
@@ -189,12 +192,12 @@ class OpenAICompatible implements AiClient {
 	}
 	async ask(prompt: string) {
 		const response = await fetch(this.url(), { method: 'POST', headers: this.headers(), body: this.body(prompt, false) })
-		if (!response.ok) throw await failure('OpenAI', response)
+		if (!response.ok) throw await failure(this.label, response)
 		return (await response.json()).choices?.[0]?.message?.content ?? ''
 	}
 	async stream(prompt: string, onToken: (text: string) => void) {
 		const response = await fetch(this.url(), { method: 'POST', headers: this.headers(), body: this.body(prompt, true) })
-		if (!response.ok) throw await failure('OpenAI', response)
+		if (!response.ok) throw await failure(this.label, response)
 		let text = ''
 		await readLines(response, (line) => {
 			if (!line.startsWith('data:')) return
@@ -253,7 +256,13 @@ class Claude implements AiClient {
 	}
 }
 
+/** LM Studio speaks the OpenAI API on its own local URL and needs no key. */
+function asLmStudio(connection: AiConnection): AiConnection {
+	return { ...connection, openaiBaseUrl: lmstudioBaseUrl(connection), openaiApiKey: '' }
+}
+
 export function createClient(connection: AiConnection): AiClient {
+	if (connection.platform === 'lmstudio') return new OpenAICompatible(asLmStudio(connection), 'LM Studio')
 	if (connection.platform === 'ollama') return new Ollama(connection)
 	if (connection.platform === 'openai') return new OpenAICompatible(connection)
 	return new Claude(connection)
@@ -267,5 +276,30 @@ export async function testConnection(connection: AiConnection): Promise<{ ok: tr
 		return { ok: true, ms: Math.round(performance.now() - started), reply: reply.trim().slice(0, 40) }
 	} catch (error) {
 		return { ok: false, error: String(error instanceof Error ? error.message : error) }
+	}
+}
+
+/**
+ * The models a local server has, so nobody has to type LM Studio's long ids by hand. Embedding
+ * models are left out: they cannot write a summary. Empty for Claude, and on any failure.
+ */
+export async function listModels(connection: AiConnection): Promise<string[]> {
+	try {
+		if (connection.platform === 'ollama') {
+			const response = await fetch(`${connection.ollamaBaseUrl.replace(/\/+$/, '')}/api/tags`, { headers: { Origin: 'http://127.0.0.1' } })
+			if (!response.ok) return []
+			const models: Array<{ name?: string }> = (await response.json())?.models ?? []
+			return models.map((model) => model.name ?? '').filter(Boolean)
+		}
+		if (connection.platform === 'claude') return []
+		const resolved = connection.platform === 'lmstudio' ? asLmStudio(connection) : connection
+		const headers: Record<string, string> = {}
+		if (resolved.openaiApiKey) headers.Authorization = `Bearer ${resolved.openaiApiKey}`
+		const response = await fetch(`${resolved.openaiBaseUrl.replace(/\/+$/, '')}/models`, { headers })
+		if (!response.ok) return []
+		const models: Array<{ id?: string }> = (await response.json())?.data ?? []
+		return models.map((model) => model.id ?? '').filter((id) => id && !/embed/i.test(id))
+	} catch {
+		return []
 	}
 }
