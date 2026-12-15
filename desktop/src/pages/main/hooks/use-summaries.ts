@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { m } from '~/paraglide/messages.js'
-import { appLanguageName, chunkLines, createClient, fillPrompt, inputBudgetBytes, utf8Bytes, type AiClient } from '~/lib/ai'
-import { asText } from '~/lib/transcript'
+import { appLanguageName, chunkLines, createClient, fillPrompt, inputBudgetBytes, utf8Bytes, wantsTimestamps, type AiClient } from '~/lib/ai'
+import { asText, asTimedText } from '~/lib/transcript'
 import { usePreferenceProvider } from '~/providers/preference'
 import type { Job, TranscribeQueue } from './use-transcribe-queue'
 
@@ -88,6 +88,7 @@ export function useSummaries(queue: TranscribeQueue): Summaries {
 	const client = useMemo<AiClient>(() => createClient(connection), [connection])
 
 	const transcriptOf = useCallback((job: Job) => asText(job.segments, m.speakerPrefix(), job.speakerNames), [])
+	const timedTranscriptOf = useCallback((job: Job) => asTimedText(job.segments, m.speakerPrefix(), job.speakerNames), [])
 	const speakersOf = useCallback((job: Job) => Object.values(job.speakerNames ?? {}).join(', '), [])
 
 	const summarize = useCallback(
@@ -102,7 +103,8 @@ export function useSummaries(queue: TranscribeQueue): Summaries {
 			try {
 				const values = { language: appLanguageName(), speakers: speakersOf(job) }
 				const frame = fillPrompt(template, { ...values, transcript: '' })
-				const chunks = chunkLines(transcriptOf(job).split('\n'), frame, connection.contextTokens)
+				const transcript = wantsTimestamps(template) ? timedTranscriptOf(job) : transcriptOf(job)
+				const chunks = chunkLines(transcript.split('\n'), frame, connection.contextTokens)
 				let source = chunks[0]
 				if (chunks.length > 1) {
 					const parts: string[] = []
@@ -140,6 +142,7 @@ export function useSummaries(queue: TranscribeQueue): Summaries {
 			client,
 			queue,
 			transcriptOf,
+			timedTranscriptOf,
 			speakersOf,
 			setPendingFor,
 			clearError,

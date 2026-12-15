@@ -1,0 +1,76 @@
+name: Build Windows installer (fork)
+
+# Builds an unsigned Windows installer of this fork and attaches it to a GitHub release named
+# "adrien-v<version>", so it can be downloaded without a build machine. The updater is compiled
+# out: the upstream releases would replace this fork's features.
+
+on:
+    workflow_dispatch:
+    push:
+        branches: [main, claude/project-thread-aai6pc]
+        paths-ignore: ['website/**', 'docs/**', '**.md']
+
+concurrency:
+    group: build-windows-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    windows:
+        timeout-minutes: 120
+        permissions:
+            contents: write
+        runs-on: windows-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: setup pnpm
+              uses: pnpm/action-setup@v4
+              with:
+                  package_json_file: desktop/package.json
+
+            - name: setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: pnpm
+                  cache-dependency-path: desktop/pnpm-lock.yaml
+
+            - name: setup uv
+              uses: astral-sh/setup-uv@v5
+
+            - name: setup chore
+              uses: getchore/setup-chore@v1
+              with:
+                  version: v1.6.0
+
+            - name: Rust cache
+              uses: swatinem/rust-cache@v2
+
+            - name: Install Rust stable
+              uses: dtolnay/rust-toolchain@stable
+
+            - name: Install frontend dependencies
+              run: pnpm install
+              working-directory: ./desktop
+
+            - name: Fetch the sidecars
+              run: chore setup x86_64-pc-windows-msvc
+
+            - name: Fork build settings
+              shell: bash
+              run: echo '{"bundle":{"createUpdaterArtifacts":false,"targets":["nsis"]}}' > desktop/src-tauri/tauri.fork.conf.json
+
+            - name: Build and publish
+              uses: tauri-apps/tauri-action@v0
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
+                  VIBE_DISABLE_UPDATER: '1'
+              with:
+                  tagName: adrien-v__VERSION__
+                  releaseName: "Vibe, version d'Adrien (__VERSION__)"
+                  releaseBody: "Installeur Windows de la version modifiée : télécharger le fichier se terminant par x64-setup.exe ci-dessous. Non signé : à l'installation, cliquer sur « Informations complémentaires » puis « Exécuter quand même »."
+                  releaseCommitish: ${{ github.sha }}
+                  prerelease: false
+                  args: --target x86_64-pc-windows-msvc --config src-tauri/tauri.fork.conf.json
+                  projectPath: "./desktop"
+                  tauriScript: pnpm exec tauri

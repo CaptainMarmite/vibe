@@ -11,6 +11,7 @@ import { presetLabel, type AiTaskId } from './ai'
 
 /** The prompt must have somewhere to put the text. `%s` is the pre-3.2 spelling and still works. */
 export function promptHasBody(prompt: string, task: AiTaskId) {
+	if (task === 'summary' && prompt.includes(PLACEHOLDERS.timedTranscript)) return true
 	const body = task === 'summary' ? PLACEHOLDERS.transcript : PLACEHOLDERS.text
 	return prompt.includes(body) || prompt.includes('%s')
 }
@@ -20,6 +21,7 @@ function placeholdersFor(task: AiTaskId): Array<{ token: string; hint: string }>
 	return task === 'summary'
 		? [
 				{ token: PLACEHOLDERS.transcript, hint: m.placeholderTranscript() },
+				{ token: PLACEHOLDERS.timedTranscript, hint: m.placeholderTimedTranscript() },
 				{ token: PLACEHOLDERS.language, hint: m.placeholderLanguage() },
 				{ token: PLACEHOLDERS.speakers, hint: m.placeholderSpeakers() },
 			]

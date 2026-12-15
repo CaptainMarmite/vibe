@@ -244,7 +244,13 @@ export function ModelsSection({ vm, onOpenCatalog, focusDownload, onDownloadFocu
 				</SettingsRow>
 				<ActionRow label={m.downloadModelsLink()} icon={<LinkIcon className="h-4 w-4" />} onClick={vm.openModelsUrl} />
 				<ActionRow label={m.modelsFolder()} icon={<FolderIcon className="h-4 w-4" />} onClick={vm.openModelPath} />
-				<ActionRow label={m.changeModelsFolder()} icon={<WrenchIcon className="h-4 w-4" />} onClick={vm.changeModelsFolder} />
+				<ActionRow
+					label={m.changeModelsFolder()}
+					description={m.changeModelsFolderInfo()}
+					icon={<WrenchIcon className="h-4 w-4" />}
+					onClick={vm.changeModelsFolder}
+					activateOnClick
+				/>
 			</SettingsGroup>
 		</div>
 	)

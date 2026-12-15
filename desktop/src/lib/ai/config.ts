@@ -20,7 +20,13 @@ export interface LegacyLlmConfig {
  * does to a sentence. Prompts belong to tasks, so changing the platform keeps them.
  */
 
-export type AiPlatform = 'ollama' | 'claude' | 'openai'
+/**
+ * `lmstudio` is LM Studio's local server, which LM Studio Bionic also runs its local models on:
+ * OpenAI-compatible, no key, models listed at `/v1/models`.
+ */
+export type AiPlatform = 'lmstudio' | 'ollama' | 'claude' | 'openai'
+
+export const LMSTUDIO_BASE_URL = 'http://localhost:1234/v1'
 
 export interface AiConnection {
 	platform: AiPlatform
@@ -28,6 +34,8 @@ export interface AiConnection {
 	contextTokens: number
 	claudeApiKey: string
 	ollamaBaseUrl: string
+	/** Absent in settings saved before LM Studio was a platform; read through {@link lmstudioBaseUrl}. */
+	lmstudioBaseUrl?: string
 	openaiBaseUrl: string
 	openaiApiKey: string
 }
@@ -49,6 +57,8 @@ export interface AiSettings {
 
 export const PLACEHOLDERS = {
 	transcript: '{transcript}',
+	/** The transcript with a `[mm:ss]` timestamp on every line, so key points can point back into the video. */
+	timedTranscript: '{timed_transcript}',
 	text: '{text}',
 	language: '{language}',
 	speakers: '{speakers}',
@@ -64,6 +74,11 @@ export interface Preset {
 
 /** Starting points. Picking one fills the prompt; editing the prompt makes it "custom". */
 export const presets: Preset[] = [
+	{
+		id: 'key-points',
+		task: 'summary',
+		prompt: `${RULE}\n\nWrite a structured synthesis of this transcript in {language} using markdown. Each transcript line starts with its [mm:ss] timestamp. Use exactly these four sections, with their headings written in {language}:\n\n## Overview\nTwo or three sentences: what this is about, who is speaking, and the main conclusion.\n\n## Synthesis\nThe content as clear prose, grouped by topic under ### headings, in the order it was discussed. Keep facts, figures, names and definitions exactly as stated; do not invent anything.\n\n## Key points\nA numbered list of the 5-10 most important points, most important first. End each point with the timestamp where it is said, like [12:34].\n\n## Action items\nA checklist of tasks or next steps. Omit this section entirely if there are none.\n\n"""\n{timed_transcript}\n"""`,
+	},
 	{
 		id: 'summary',
 		task: 'summary',
@@ -112,23 +127,30 @@ export function presetPrompt(id: string) {
 
 export const DEFAULT_AI: AiSettings = {
 	connection: {
-		platform: 'claude',
-		model: defaultModel('claude'),
+		// This fork runs 100 % offline: LM Studio (and Bionic) on this machine is the default, never a cloud API.
+		platform: 'lmstudio',
+		model: defaultModel('lmstudio'),
 		contextTokens: 65_536,
 		claudeApiKey: '',
 		ollamaBaseUrl: 'http://localhost:11434',
+		lmstudioBaseUrl: LMSTUDIO_BASE_URL,
 		openaiBaseUrl: 'https://api.openai.com/v1',
 		openaiApiKey: '',
 	},
 	tasks: {
-		summary: { enabled: false, autoOnFinish: false, preset: 'summary', prompt: presetPrompt('summary') },
+		summary: { enabled: false, autoOnFinish: false, preset: 'key-points', prompt: presetPrompt('key-points') },
 		dictation: { enabled: false, preset: 'punctuation', prompt: presetPrompt('punctuation') },
 	},
 }
 
 /** The default model for a platform, so switching platforms never leaves a Claude model on Ollama. */
 export function defaultModel(platform: AiPlatform) {
+	if (platform === 'lmstudio') return 'openai/gpt-oss-20b'
 	return platform === 'ollama' ? 'gemma4:e2b' : platform === 'openai' ? 'gpt-5.6-luna' : 'claude-sonnet-5'
+}
+
+export function lmstudioBaseUrl(connection: Pick<AiConnection, 'lmstudioBaseUrl'>) {
+	return connection.lmstudioBaseUrl?.trim() || LMSTUDIO_BASE_URL
 }
 
 /** Old `%s` prompts become `{transcript}` or `{text}`; anything else is left alone. */
