@@ -11,6 +11,10 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 
 const CHANNELS_URL: &str = "https://thewh1teagle.github.io/vibe/updater";
 
+/// This fork does not follow the upstream channels: an upstream release would replace the fork's
+/// own features. New versions arrive through `scripts/windows/DEPLOYER_VIBE.bat` instead.
+pub const FOLLOWS_UPSTREAM: bool = false;
+
 /// Config keys, shared with `desktop/src/lib/config-keys.ts`.
 const CHANNEL_KEY: &str = "general.updateChannel";
 const AUTO_KEY: &str = "general.autoUpdate";
@@ -60,6 +64,9 @@ impl Settings {
 
 /// Ask the channel whether a newer version exists.
 pub async fn check(app: &AppHandle, channel: Channel) -> Result<Option<Update>, String> {
+    if !FOLLOWS_UPSTREAM {
+        return Ok(None);
+    }
     let url = channel.url().parse().map_err(|error| format!("{error:?}"))?;
     app.updater_builder()
         .endpoints(vec![url])

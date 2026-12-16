@@ -1,5 +1,9 @@
 # Updater
 
+> **This fork:** `FOLLOWS_UPSTREAM` in `desktop/src-tauri/src/updater/channel.rs` is `false`, so
+> the app never checks the channels below. New versions are deployed side by side with
+> `scripts/windows/DEPLOYER_VIBE.bat` (see `scripts/windows/LISEZMOI.md`).
+
 Vibe updates from two channel files on the website, not from GitHub's latest release:
 
 - `https://thewh1teagle.github.io/vibe/updater/stable.json`

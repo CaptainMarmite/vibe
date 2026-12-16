@@ -114,9 +114,9 @@ impl Default for Updater {
     }
 }
 
-/// Checking on a schedule only makes sense for an installed release build.
+/// Checking on a schedule only makes sense for an installed release build that follows a channel.
 fn scheduled() -> bool {
-    !cfg!(debug_assertions) && !cfg!(feature = "e2e")
+    channel::FOLLOWS_UPSTREAM && !cfg!(debug_assertions) && !cfg!(feature = "e2e")
 }
 
 fn snapshot(app: &AppHandle, inner: &Inner) -> Snapshot {
@@ -228,7 +228,7 @@ pub fn begin(app: &AppHandle) -> bool {
 /// Start the scheduler. Returns at once; everything it does happens in the background.
 pub fn start(app: &AppHandle) {
     if !scheduled() {
-        tracing::debug!("updater: development or test build, no scheduled checks");
+        tracing::debug!("updater: development, test or fork build, no scheduled checks");
         return;
     }
     let app = app.clone();
