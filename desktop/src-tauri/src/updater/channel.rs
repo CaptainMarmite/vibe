@@ -64,7 +64,8 @@ impl Settings {
 
 /// Ask the channel whether a newer version exists.
 pub async fn check(app: &AppHandle, channel: Channel) -> Result<Option<Update>, String> {
-    if !FOLLOWS_UPSTREAM {
+    // A fork build must never offer the upstream release, which would replace the fork's features.
+    if !FOLLOWS_UPSTREAM || option_env!("VIBE_DISABLE_UPDATER").is_some() {
         return Ok(None);
     }
     let url = channel.url().parse().map_err(|error| format!("{error:?}"))?;

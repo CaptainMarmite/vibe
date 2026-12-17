@@ -365,6 +365,31 @@ impl ServerProcess {
         })
     }
 
+    /// Free the speech model's memory, for the built-in AI engine about to load. The next
+    /// `load_model` loads it again. Gives up after `wait` when the server is busy transcribing,
+    /// rather than holding the summary until that file is done.
+    pub async fn unload_model(&mut self, wait: std::time::Duration) -> bool {
+        if self.loaded_model.is_none() {
+            return false;
+        }
+        let url = format!("{}/v1/models", self.base_url());
+        match self.client.delete(&url).timeout(wait).send().await {
+            Ok(response) if response.status().is_success() => {
+                tracing::debug!("speech model unloaded to make room for the AI engine");
+                self.loaded_model = None;
+                true
+            }
+            Ok(response) => {
+                tracing::warn!(status = %response.status(), "could not unload the speech model");
+                false
+            }
+            Err(error) => {
+                tracing::debug!("speech model kept (server busy?): {error}");
+                false
+            }
+        }
+    }
+
     pub fn kill(&mut self) {
         tracing::debug!("killing server process");
         if self.exit_status().is_some() {

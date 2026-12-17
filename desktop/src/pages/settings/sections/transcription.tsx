@@ -95,7 +95,7 @@ export function TranscriptionSection({ vm, onOpenAutoExport }: { vm: SettingsVie
 							{m.resetToDefault()}
 						</Button>
 					)}
-					<Button variant="outline" size="sm" onMouseDown={vm.changeProjectsPath}>
+					<Button variant="outline" size="sm" onClick={vm.changeProjectsPath}>
 						{m.changeProjectsFolder()}
 					</Button>
 				</SettingsRow>

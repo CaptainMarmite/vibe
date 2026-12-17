@@ -104,6 +104,10 @@ winreg = "0.55.0"
 windows = { version = "0.62.2", features = [
 	"Win32_System_Console",
 	"Win32_Foundation",
+	# The built-in AI engine dies with the app, even on a crash (llm_engine/process.rs)
+	"Win32_Security",
+	"Win32_System_JobObjects",
+	"Win32_System_Threading",
 ] }
 # Used to redirect stdout/stderr from c++ to the attached console
 libc = "0.2.180"

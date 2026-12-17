@@ -1,17 +1,19 @@
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { Check, ChevronRight, Copy, ExternalLink } from 'lucide-react'
-import { siClaude, siOllama } from 'simple-icons'
+import { useState } from 'react'
+import { Check, ChevronRight, Copy, ExternalLink, RefreshCw } from 'lucide-react'
+import { siClaude, siLmstudio, siOllama } from 'simple-icons'
 import { OPENAI_PATH } from '~/components/brand-glyph'
 import { m } from '~/paraglide/messages.js'
 import { ReactComponent as LinkIcon } from '~/icons/link.svg'
 import * as config from '~/lib/config'
-import { defaultModel, type AiPlatform, type AiSettings } from '~/lib/ai'
+import { LMSTUDIO_BASE_URL, defaultModel, listModels, type AiConnection, type AiPlatform, type AiSettings } from '~/lib/ai'
 import NumberField from '~/components/number-field'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Spinner } from '~/components/ui/spinner'
 import { Switch } from '~/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
+import { IntegratedEngineFields } from './ai-engine'
 import { ActionRow, IconAction, SettingsGroup, SettingsNote, SettingsRow, rowControlClass, type SettingsViewModel } from './shared'
 
 export type AiTaskId = keyof AiSettings['tasks']
@@ -27,11 +29,54 @@ function LabelWithLink({ label, tooltip, onClick }: { label: string; tooltip: st
 	)
 }
 
+/** A chip, for the engine that runs inside the app. */
+const CHIP_PATH =
+	'M9 2v2H7a3 3 0 0 0-3 3v2H2v2h2v2H2v2h2v2a3 3 0 0 0 3 3h2v2h2v-2h2v2h2v-2h2a3 3 0 0 0 3-3v-2h2v-2h-2v-2h2V9h-2V7a3 3 0 0 0-3-3h-2V2h-2v2h-2V2H9Zm-2 4h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm2 3v6h6V9H9Z'
+
 /** Brand marks for the providers, so the picker reads at a glance. */
 const platformIcons: Record<AiPlatform, { path: string; title: string }> = {
+	integrated: { path: CHIP_PATH, title: 'Built-in' },
+	lmstudio: { path: siLmstudio.path, title: siLmstudio.title },
 	claude: { path: siClaude.path, title: siClaude.title },
 	ollama: { path: siOllama.path, title: siOllama.title },
 	openai: { path: OPENAI_PATH, title: 'OpenAI' },
+}
+
+const platformNames: Partial<Record<AiPlatform, string>> = { lmstudio: 'LM Studio / Bionic', openai: 'OpenAI Compatible' }
+
+/**
+ * The model name, with the models the local server reports one click away: LM Studio's ids are
+ * long, and a typo there is the usual reason a summary fails.
+ */
+function ModelField({ connection, onChange }: { connection: AiConnection; onChange: (model: string) => void }) {
+	const [models, setModels] = useState<string[] | null>(null)
+	const [loading, setLoading] = useState(false)
+	const listId = `ai-models-${connection.platform}`
+	async function refresh() {
+		setLoading(true)
+		const found = await listModels(connection)
+		setModels(found)
+		setLoading(false)
+		if (found.length > 0 && !found.includes(connection.model)) onChange(found[0])
+	}
+	return (
+		<span className="flex items-center gap-1">
+			<Input
+				value={connection.model}
+				onChange={(e) => onChange(e.target.value)}
+				placeholder={defaultModel(connection.platform)}
+				list={listId}
+				className={`w-56 ${rowControlClass}`}
+			/>
+			<datalist id={listId}>
+				{(models ?? []).map((model) => (
+					<option key={model} value={model} />
+				))}
+			</datalist>
+			<IconAction label={m.aiDetectModels()} icon={loading ? <Spinner className="h-3.5 w-3.5" /> : <RefreshCw />} onClick={() => void refresh()} />
+			{models !== null && models.length === 0 && <span className="text-xs text-destructive">{m.aiNoModelsFound()}</span>}
+		</span>
+	)
 }
 
 function PlatformOption({ platform }: { platform: AiPlatform }) {
@@ -41,7 +86,7 @@ function PlatformOption({ platform }: { platform: AiPlatform }) {
 			<svg viewBox="0 0 24 24" role="img" aria-hidden className="h-4 w-4 shrink-0">
 				<path d={icon.path} fill="currentColor" />
 			</svg>
-			<span className="capitalize">{platform === 'openai' ? 'OpenAI Compatible' : platform}</span>
+			<span className="capitalize">{platform === 'integrated' ? m.platformIntegrated() : (platformNames[platform] ?? platform)}</span>
 		</span>
 	)
 }
@@ -49,6 +94,7 @@ function PlatformOption({ platform }: { platform: AiPlatform }) {
 /** The preset name for a task's row: "Meeting notes", or "Custom prompt" once edited. */
 export function presetLabel(preset: string) {
 	const labels: Record<string, () => string> = {
+		'key-points': m.presetKeyPoints,
 		summary: m.presetSummary,
 		'meeting-notes': m.presetMeetingNotes,
 		tldr: m.presetTldr,
@@ -102,7 +148,7 @@ export function AiSection({ vm, onOpenPrompt }: { vm: SettingsViewModel; onOpenP
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
-							{(['claude', 'ollama', 'openai'] as const).map((name) => (
+							{(['integrated', 'lmstudio', 'ollama', 'openai', 'claude'] as const).map((name) => (
 								<SelectItem key={name} value={name}>
 									<PlatformOption platform={name} />
 								</SelectItem>
@@ -110,6 +156,13 @@ export function AiSection({ vm, onOpenPrompt }: { vm: SettingsViewModel; onOpenP
 						</SelectContent>
 					</Select>
 				</SettingsRow>
+
+				{connection.platform === 'integrated' && (
+					<>
+						<SettingsNote>{m.engineInfo()}</SettingsNote>
+						<IntegratedEngineFields connection={connection} setConnection={setConnection} />
+					</>
+				)}
 
 				{connection.platform === 'claude' && (
 					<>
@@ -138,6 +191,22 @@ export function AiSection({ vm, onOpenPrompt }: { vm: SettingsViewModel; onOpenP
 								placeholder={defaultModel('claude')}
 								className={`w-64 ${rowControlClass}`}
 							/>
+						</SettingsRow>
+					</>
+				)}
+
+				{connection.platform === 'lmstudio' && (
+					<>
+						<SettingsRow label={m.baseUrl()} description={m.lmstudioInfo()}>
+							<Input
+								value={connection.lmstudioBaseUrl ?? LMSTUDIO_BASE_URL}
+								onChange={(e) => setConnection({ lmstudioBaseUrl: e.target.value })}
+								placeholder={LMSTUDIO_BASE_URL}
+								className={`w-64 ${rowControlClass}`}
+							/>
+						</SettingsRow>
+						<SettingsRow label={m.llmModel()} description={m.aiDetectModelsInfo()}>
+							<ModelField connection={connection} onChange={(model) => setConnection({ model })} />
 						</SettingsRow>
 					</>
 				)}
