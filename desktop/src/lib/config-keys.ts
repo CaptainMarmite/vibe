@@ -82,6 +82,10 @@ export const CONFIG_KEYS = {
 
 	// Playback
 	playbackRate: 'player.playbackRate',
+	/** Player loudness from 0 to 1, shared by every player. */
+	playerVolume: 'player.volume',
+	/** Whether the player is muted; the volume is kept so unmuting brings it back. */
+	playerMuted: 'player.muted',
 
 	// Global dictation
 	hotkeyEnabled: 'dictation.enabled',
