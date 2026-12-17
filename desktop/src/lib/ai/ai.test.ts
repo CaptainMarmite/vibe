@@ -1,7 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_AI, migrateLegacy, modernizePrompt, presetPrompt } from './config'
 import { lmStudioLoadedModel } from './engine'
-import { chunkLines, createClient, fillPrompt, inputBudgetBytes, listModels, testConnection, wantsTimestamps } from './client'
+import {
+	chunkLines,
+	createClient,
+	fillPrompt,
+	inputBudgetBytes,
+	listModels,
+	promptHasBody,
+	testConnection,
+	wantsTimestamps,
+	withTranscriptSlot,
+} from './client'
 
 const fetchMock = vi.fn()
 vi.mock('@tauri-apps/plugin-http', () => ({ fetch: (...args: unknown[]) => fetchMock(...args) }))
@@ -50,6 +60,21 @@ describe('fillPrompt', () => {
 
 	it('fills {timed_transcript} with the transcript the caller chose', () => {
 		expect(fillPrompt('A {timed_transcript} B', { transcript: '[00:01] hi' })).toBe('A [00:01] hi B')
+	})
+})
+
+describe('promptHasBody', () => {
+	it('accepts {timed_transcript} for summaries, so « Points clés » can be used as a one-off prompt', () => {
+		expect(promptHasBody(presetPrompt('key-points'), 'summary')).toBe(true)
+		expect(promptHasBody('{transcript}', 'summary')).toBe(true)
+		expect(promptHasBody('old %s', 'summary')).toBe(true)
+		expect(promptHasBody('nothing here', 'summary')).toBe(false)
+		expect(promptHasBody('{timed_transcript}', 'dictation')).toBe(false)
+	})
+
+	it('appends a transcript slot only when the prompt has none', () => {
+		expect(withTranscriptSlot('A {timed_transcript}')).toBe('A {timed_transcript}')
+		expect(fillPrompt(withTranscriptSlot('Résume.'), { transcript: 'hi' })).toBe('Résume.\n\n"""\nhi\n"""')
 	})
 })
 

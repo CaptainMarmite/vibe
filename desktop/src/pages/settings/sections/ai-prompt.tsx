@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { m } from '~/paraglide/messages.js'
-import { PLACEHOLDERS, createClient, fillPrompt, presets, type AiSettings } from '~/lib/ai'
+import { PLACEHOLDERS, createClient, fillPrompt, presets, promptHasBody, type AiSettings } from '~/lib/ai'
 import { Button } from '~/components/ui/button'
 import { Spinner } from '~/components/ui/spinner'
 import { Switch } from '~/components/ui/switch'
@@ -8,13 +8,6 @@ import { Textarea } from '~/components/ui/textarea'
 import { cn } from '~/lib/style'
 import { SettingsGroup, SettingsRow, type SettingsViewModel } from './shared'
 import { presetLabel, type AiTaskId } from './ai'
-
-/** The prompt must have somewhere to put the text. `%s` is the pre-3.2 spelling and still works. */
-export function promptHasBody(prompt: string, task: AiTaskId) {
-	if (task === 'summary' && prompt.includes(PLACEHOLDERS.timedTranscript)) return true
-	const body = task === 'summary' ? PLACEHOLDERS.transcript : PLACEHOLDERS.text
-	return prompt.includes(body) || prompt.includes('%s')
-}
 
 /** Chips that describe what each placeholder becomes; clicking one inserts it at the caret. */
 function placeholdersFor(task: AiTaskId): Array<{ token: string; hint: string }> {

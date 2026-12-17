@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from '~/components/ui/button'
 import { Textarea } from '~/components/ui/textarea'
 import { Sparkles } from 'lucide-react'
-import { PLACEHOLDERS, presets } from '~/lib/ai'
+import { PLACEHOLDERS, presets, promptHasBody } from '~/lib/ai'
 import { presetLabel } from '~/pages/settings/sections/ai'
 import { usePreferenceProvider } from '~/providers/preference'
 
@@ -30,7 +30,8 @@ export default function ResummarizeDialog({ onSubmit, loading, open: openProp, o
 	const open = controlled ? openProp : openState
 	const setOpen = (next: boolean) => (controlled ? onOpenChange?.(next) : setOpenState(next))
 
-	const isValid = prompt.includes(PLACEHOLDERS.transcript) || prompt.includes('%s')
+	// The « Points clés » preset uses {timed_transcript}; it is as valid as {transcript}.
+	const isValid = promptHasBody(prompt, 'summary')
 
 	function handleSubmit() {
 		if (!isValid) return

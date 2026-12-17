@@ -53,6 +53,21 @@ export function fillPrompt(template: string, values: { transcript?: string; text
 		.join(values.speakers ?? '')
 }
 
+/** The prompt has somewhere to put the text. `%s` is the pre-3.2 spelling and still works. */
+export function promptHasBody(prompt: string, task: 'summary' | 'dictation') {
+	if (task === 'summary' && prompt.includes(PLACEHOLDERS.timedTranscript)) return true
+	const body = task === 'summary' ? PLACEHOLDERS.transcript : PLACEHOLDERS.text
+	return prompt.includes(body) || prompt.includes('%s')
+}
+
+/**
+ * A summary prompt that names no transcript gets one appended, so the model is never sent the
+ * instructions without the text they are about.
+ */
+export function withTranscriptSlot(template: string) {
+	return promptHasBody(template, 'summary') ? template : `${template.trimEnd()}\n\n"""\n${PLACEHOLDERS.transcript}\n"""`
+}
+
 /** The prompt wants every transcript line prefixed with its timestamp. */
 export function wantsTimestamps(template: string) {
 	return template.includes(PLACEHOLDERS.timedTranscript)
