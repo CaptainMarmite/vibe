@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_AI, migrateLegacy, modernizePrompt, presetPrompt } from './config'
+import { lmStudioLoadedModel } from './engine'
 import { chunkLines, createClient, fillPrompt, inputBudgetBytes, listModels, testConnection, wantsTimestamps } from './client'
 
 const fetchMock = vi.fn()
 vi.mock('@tauri-apps/plugin-http', () => ({ fetch: (...args: unknown[]) => fetchMock(...args) }))
+const invokeMock = vi.fn()
+vi.mock('@tauri-apps/api/core', () => ({ invoke: (...args: unknown[]) => invokeMock(...args) }))
 
-afterEach(() => fetchMock.mockReset())
+afterEach(() => {
+	fetchMock.mockReset()
+	invokeMock.mockReset()
+})
 
 describe('migrateLegacy', () => {
 	it('returns the defaults with nothing to migrate', () => {
@@ -49,7 +55,7 @@ describe('fillPrompt', () => {
 
 describe('key-points preset', () => {
 	it('is the offline default and asks for timestamps', () => {
-		expect(DEFAULT_AI.connection.platform).toBe('lmstudio')
+		expect(DEFAULT_AI.connection.platform).toBe('integrated')
 		expect(DEFAULT_AI.tasks.summary.preset).toBe('key-points')
 		expect(wantsTimestamps(presetPrompt('key-points'))).toBe(true)
 		expect(wantsTimestamps(presetPrompt('summary'))).toBe(false)
@@ -142,11 +148,11 @@ describe('LM Studio / Bionic', () => {
 	it('talks OpenAI to the local server, without a key, even on settings saved before it existed', async () => {
 		fetchMock.mockResolvedValue({ ok: true, json: async () => ({ choices: [{ message: { content: 'OK' } }] }) })
 		const { lmstudioBaseUrl: _unused, ...saved } = DEFAULT_AI.connection
-		await createClient({ ...saved, platform: 'lmstudio', openaiApiKey: 'cloud-key' }).ask('p')
+		await createClient({ ...saved, platform: 'lmstudio', model: 'openai/gpt-oss-20b', openaiApiKey: 'cloud-key' }).ask('p')
 		const [url, init] = fetchMock.mock.calls[0]
 		expect(url).toBe('http://localhost:1234/v1/chat/completions')
 		expect(init.headers.Authorization).toBeUndefined()
-		expect(JSON.parse(init.body)).toMatchObject({ max_tokens: expect.any(Number), model: DEFAULT_AI.connection.model })
+		expect(JSON.parse(init.body)).toMatchObject({ max_tokens: expect.any(Number), model: 'openai/gpt-oss-20b' })
 	})
 
 	it('lists the loaded models, leaving out embedding models', async () => {
@@ -158,5 +164,57 @@ describe('LM Studio / Bionic', () => {
 	it('lists nothing when the server is off', async () => {
 		fetchMock.mockRejectedValue(new Error('connection refused'))
 		expect(await listModels({ ...DEFAULT_AI.connection, platform: 'lmstudio' })).toEqual([])
+	})
+})
+
+describe('built-in engine', () => {
+	const connection = { ...DEFAULT_AI.connection, platform: 'integrated' as const, model: 'lmstudio-community/gpt-oss-20b-GGUF/gpt-oss-20b-MXFP4.gguf' }
+
+	it('starts the engine with the model and context, talks to it with its key, then hands it back', async () => {
+		invokeMock.mockImplementation(async (command: string) =>
+			command === 'llm_engine_acquire' ? { baseUrl: 'http://127.0.0.1:5555/v1', apiKey: 'k', model: connection.model } : undefined,
+		)
+		fetchMock.mockResolvedValue({ ok: true, json: async () => ({ choices: [{ message: { content: 'OK' } }] }) })
+		expect(await createClient(connection).ask('p')).toBe('OK')
+		expect(invokeMock.mock.calls[0]).toEqual(['llm_engine_acquire', { model: connection.model, contextTokens: connection.contextTokens }])
+		const [url, init] = fetchMock.mock.calls[0]
+		expect(url).toBe('http://127.0.0.1:5555/v1/chat/completions')
+		expect(init.headers.Authorization).toBe('Bearer k')
+		expect(invokeMock.mock.lastCall).toEqual(['llm_engine_release'])
+	})
+
+	it('hands the engine back when the request fails', async () => {
+		invokeMock.mockImplementation(async (command: string) =>
+			command === 'llm_engine_acquire' ? { baseUrl: 'http://127.0.0.1:5555/v1', apiKey: 'k', model: connection.model } : undefined,
+		)
+		fetchMock.mockResolvedValue({ ok: false, status: 500, statusText: 'Server Error', text: async () => 'boom' })
+		await expect(createClient(connection).ask('p')).rejects.toThrow('Moteur intégré: 500')
+		expect(invokeMock.mock.lastCall).toEqual(['llm_engine_release'])
+	})
+
+	it('lists the models LM Studio downloaded', async () => {
+		invokeMock.mockResolvedValue([{ id: 'a/b/c.gguf', name: 'c', sizeBytes: 1 }])
+		expect(await listModels(connection)).toEqual(['a/b/c.gguf'])
+		expect(invokeMock).toHaveBeenCalledWith('llm_engine_models')
+	})
+
+	it('finds the chat model LM Studio holds in memory, to share it', async () => {
+		fetchMock.mockResolvedValue({
+			ok: true,
+			json: async () => ({
+				data: [
+					{ id: 'text-embedding-nomic', type: 'embeddings', state: 'loaded' },
+					{ id: 'qwen/qwen3-32b', type: 'llm', state: 'not-loaded' },
+					{ id: 'openai/gpt-oss-20b', type: 'llm', state: 'loaded' },
+				],
+			}),
+		})
+		expect(await lmStudioLoadedModel('http://localhost:1234/v1')).toBe('openai/gpt-oss-20b')
+		expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:1234/api/v0/models')
+	})
+
+	it('has nothing to share when LM Studio is off', async () => {
+		fetchMock.mockRejectedValue(new Error('refused'))
+		expect(await lmStudioLoadedModel()).toBe('')
 	})
 })

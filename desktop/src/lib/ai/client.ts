@@ -1,5 +1,6 @@
 import { fetch } from '@tauri-apps/plugin-http'
 import { PLACEHOLDERS, lmstudioBaseUrl, type AiConnection } from './config'
+import { engineModels, withEngine } from './engine'
 
 /** Output ceiling; the input side of the context is what is left after it and a margin. */
 const MAX_OUTPUT_TOKENS = 8_192
@@ -261,7 +262,27 @@ function asLmStudio(connection: AiConnection): AiConnection {
 	return { ...connection, openaiBaseUrl: lmstudioBaseUrl(connection), openaiApiKey: '' }
 }
 
+/**
+ * The built-in engine: started (or reused) for each request, then handed back so it can stop
+ * after a quiet spell. Once up it is one more OpenAI-compatible server, on a private port and key.
+ */
+class Integrated implements AiClient {
+	constructor(private connection: AiConnection) {}
+	private run<T>(work: (client: AiClient) => Promise<T>) {
+		return withEngine(this.connection.model, this.connection.contextTokens, (endpoint) =>
+			work(new OpenAICompatible({ ...this.connection, openaiBaseUrl: endpoint.baseUrl, openaiApiKey: endpoint.apiKey }, 'Moteur intégré')),
+		)
+	}
+	ask(prompt: string) {
+		return this.run((client) => client.ask(prompt))
+	}
+	stream(prompt: string, onToken: (text: string) => void) {
+		return this.run((client) => client.stream(prompt, onToken))
+	}
+}
+
 export function createClient(connection: AiConnection): AiClient {
+	if (connection.platform === 'integrated') return new Integrated(connection)
 	if (connection.platform === 'lmstudio') return new OpenAICompatible(asLmStudio(connection), 'LM Studio')
 	if (connection.platform === 'ollama') return new Ollama(connection)
 	if (connection.platform === 'openai') return new OpenAICompatible(connection)
@@ -285,6 +306,7 @@ export async function testConnection(connection: AiConnection): Promise<{ ok: tr
  */
 export async function listModels(connection: AiConnection): Promise<string[]> {
 	try {
+		if (connection.platform === 'integrated') return (await engineModels()).map((model) => model.id)
 		if (connection.platform === 'ollama') {
 			const response = await fetch(`${connection.ollamaBaseUrl.replace(/\/+$/, '')}/api/tags`, { headers: { Origin: 'http://127.0.0.1' } })
 			if (!response.ok) return []

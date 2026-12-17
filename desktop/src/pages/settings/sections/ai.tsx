@@ -13,6 +13,7 @@ import { Input } from '~/components/ui/input'
 import { Spinner } from '~/components/ui/spinner'
 import { Switch } from '~/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
+import { IntegratedEngineFields } from './ai-engine'
 import { ActionRow, IconAction, SettingsGroup, SettingsNote, SettingsRow, rowControlClass, type SettingsViewModel } from './shared'
 
 export type AiTaskId = keyof AiSettings['tasks']
@@ -28,8 +29,13 @@ function LabelWithLink({ label, tooltip, onClick }: { label: string; tooltip: st
 	)
 }
 
+/** A chip, for the engine that runs inside the app. */
+const CHIP_PATH =
+	'M9 2v2H7a3 3 0 0 0-3 3v2H2v2h2v2H2v2h2v2a3 3 0 0 0 3 3h2v2h2v-2h2v2h2v-2h2a3 3 0 0 0 3-3v-2h2v-2h-2v-2h2V9h-2V7a3 3 0 0 0-3-3h-2V2h-2v2h-2V2H9Zm-2 4h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm2 3v6h6V9H9Z'
+
 /** Brand marks for the providers, so the picker reads at a glance. */
 const platformIcons: Record<AiPlatform, { path: string; title: string }> = {
+	integrated: { path: CHIP_PATH, title: 'Built-in' },
 	lmstudio: { path: siLmstudio.path, title: siLmstudio.title },
 	claude: { path: siClaude.path, title: siClaude.title },
 	ollama: { path: siOllama.path, title: siOllama.title },
@@ -80,7 +86,7 @@ function PlatformOption({ platform }: { platform: AiPlatform }) {
 			<svg viewBox="0 0 24 24" role="img" aria-hidden className="h-4 w-4 shrink-0">
 				<path d={icon.path} fill="currentColor" />
 			</svg>
-			<span className="capitalize">{platformNames[platform] ?? platform}</span>
+			<span className="capitalize">{platform === 'integrated' ? m.platformIntegrated() : (platformNames[platform] ?? platform)}</span>
 		</span>
 	)
 }
@@ -142,7 +148,7 @@ export function AiSection({ vm, onOpenPrompt }: { vm: SettingsViewModel; onOpenP
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
-							{(['lmstudio', 'ollama', 'openai', 'claude'] as const).map((name) => (
+							{(['integrated', 'lmstudio', 'ollama', 'openai', 'claude'] as const).map((name) => (
 								<SelectItem key={name} value={name}>
 									<PlatformOption platform={name} />
 								</SelectItem>
@@ -150,6 +156,13 @@ export function AiSection({ vm, onOpenPrompt }: { vm: SettingsViewModel; onOpenP
 						</SelectContent>
 					</Select>
 				</SettingsRow>
+
+				{connection.platform === 'integrated' && (
+					<>
+						<SettingsNote>{m.engineInfo()}</SettingsNote>
+						<IntegratedEngineFields connection={connection} setConnection={setConnection} />
+					</>
+				)}
 
 				{connection.platform === 'claude' && (
 					<>

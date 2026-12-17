@@ -812,5 +812,22 @@
 	"rosettaNoticeTitle": "Vibe s'exécute en mode Intel sur un Mac Apple silicon",
 	"rosettaNoticeBody": "La version Apple silicon est bien plus rapide.",
 	"rosettaNoticeDownload": "Télécharger",
-	"close": "Fermer"
+	"close": "Fermer",
+	"platformIntegrated": "Moteur intégré",
+	"engineInfo": "Fait tourner un modèle sur ta carte graphique tout seul, avec llama.cpp : aucun autre logiciel à ouvrir. Rien n'est téléchargé.",
+	"engineProgram": "Programme du moteur",
+	"engineFromLmStudio": "llama.cpp {version} installé par LM Studio",
+	"engineFromApp": "llama.cpp du dossier « moteurs » à côté de l'appli",
+	"engineMissing": "llama-server introuvable : installe LM Studio (il fournit llama.cpp pour ta carte graphique) ou copie llama.cpp dans un dossier « moteurs\\llama.cpp » à côté de l'appli.",
+	"engineModelInfo": "Les modèles .gguf téléchargés par LM Studio, dans {folder}.",
+	"engineNoModels": "Aucun modèle .gguf trouvé. Télécharges-en un dans LM Studio d'abord.",
+	"engineChooseModel": "Choisis un modèle",
+	"engineState": "État",
+	"engineRunning": "Chargé : {model}",
+	"engineStopped": "Arrêté. Il démarre au prochain résumé et s'arrête après 15 minutes sans servir, ou avec l'appli.",
+	"engineGpu": "{name} : {free} Go libres sur {total} Go",
+	"engineStop": "Arrêter",
+	"engineShare": "Partager le modèle",
+	"engineShareInfo": "Réutilise « {model} », déjà chargé dans LM Studio ou Bionic, au lieu d'en charger une deuxième copie sur la carte graphique. Passe la plateforme sur LM Studio / Bionic.",
+	"engineShareNone": "Aucun modèle chargé dans LM Studio pour l'instant : rien à partager."
 }

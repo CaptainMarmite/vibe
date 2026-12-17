@@ -13,6 +13,7 @@ mod error;
 mod ffmpeg;
 mod handoff;
 mod keepawake;
+mod llm_engine;
 mod logging;
 mod meeting_prompt;
 mod recorder;
@@ -62,6 +63,7 @@ async fn main() -> Result<()> {
         .manage(tray::TrayState::default())
         .manage(keepawake::KeepAwake::new())
         .manage(updater::Updater::default())
+        .manage(llm_engine::LlmEngine::default())
         .manage(tokio::sync::Mutex::<Option<handoff::HandoffState>>::new(None))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_http::init())
@@ -77,6 +79,7 @@ async fn main() -> Result<()> {
             // needs only the package version and a handle.
             analytics::init(app);
             setup::setup(app)?;
+            llm_engine::watch_idle(app.handle());
             analytics::track_event(app, analytics::events::APP_STARTED);
 
             Ok(())
@@ -143,6 +146,11 @@ async fn main() -> Result<()> {
             cmd::server_cmd::start_api_server,
             cmd::server_cmd::stop_api_server,
             cmd::app::track_analytics_event,
+            llm_engine::llm_engine_status,
+            llm_engine::llm_engine_models,
+            llm_engine::llm_engine_acquire,
+            llm_engine::llm_engine_release,
+            llm_engine::llm_engine_stop,
             cmd::app::get_commit_hash,
             cmd::app::is_avx2_enabled,
             cmd::app::is_rosetta,
@@ -238,6 +246,8 @@ fn on_exit(app: &tauri::AppHandle) {
     }
     // A base URL left in the config file would point an agent at a dead port.
     cmd::config::set_api_base_url(app, None).log_error();
+    // The built-in AI engine holds gigabytes of graphics memory: it goes with the app.
+    llm_engine::shutdown(app);
     let mutex = app.state::<tokio::sync::Mutex<setup::ServerState>>();
     if let Ok(mut guard) = mutex.try_lock() {
         if let Some(ref mut process) = guard.process {
