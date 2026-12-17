@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { m } from '~/paraglide/messages.js'
-import { appLanguageName, chunkLines, createClient, fillPrompt, inputBudgetBytes, utf8Bytes, wantsTimestamps, type AiClient } from '~/lib/ai'
+import {
+	appLanguageName,
+	chunkLines,
+	createClient,
+	fillPrompt,
+	inputBudgetBytes,
+	utf8Bytes,
+	wantsTimestamps,
+	withTranscriptSlot,
+	type AiClient,
+} from '~/lib/ai'
 import { asText, asTimedText } from '~/lib/transcript'
 import { usePreferenceProvider } from '~/providers/preference'
 import type { Job, TranscribeQueue } from './use-transcribe-queue'
@@ -43,6 +53,47 @@ export function shouldAutoSummarize(job: Pick<Job, 'status' | 'hydrated' | 'summ
 /** Summarize the partial summaries; the model sees them as the transcript so the user's prompt still applies. */
 function joinParts(parts: string[]) {
 	return parts.map((part, index) => `--- Part ${index + 1} of ${parts.length} ---\n${part}`).join('\n\n')
+}
+
+export interface SummaryInput {
+	language: string
+	speakers: string
+	/** The plain transcript, and the one with a `[mm:ss]` on every line; only the one the prompt asks for is built. */
+	transcript: () => string
+	timedTranscript: () => string
+	contextTokens: number
+	onProgress?: (done: number, total: number) => void
+	/** The answer so far, each time a piece arrives. */
+	onToken?: (text: string) => void
+}
+
+/**
+ * Every summary goes through here: the automatic one, « Résumer », « Améliorer le résumé » and a
+ * one-off prompt. The transcript always lands in the prompt, whichever placeholder it uses (or none),
+ * and a transcript too long for the context is summarized in parts, then the parts together.
+ */
+export async function runSummary(client: AiClient, prompt: string, input: SummaryInput) {
+	const template = withTranscriptSlot(prompt)
+	const values = { language: input.language, speakers: input.speakers }
+	const frame = fillPrompt(template, { ...values, transcript: '' })
+	const transcript = wantsTimestamps(template) ? input.timedTranscript() : input.transcript()
+	const chunks = chunkLines(transcript.split('\n'), frame, input.contextTokens)
+	let source = chunks[0]
+	if (chunks.length > 1) {
+		const parts: string[] = []
+		for (const [index, chunk] of chunks.entries()) {
+			input.onProgress?.(index, chunks.length)
+			parts.push((await client.ask(fillPrompt(template, { ...values, transcript: chunk }))).trim())
+		}
+		input.onProgress?.(chunks.length, chunks.length)
+		source = joinParts(parts)
+	}
+	let text = ''
+	await client.stream(fillPrompt(template, { ...values, transcript: source }), (token) => {
+		text += token
+		input.onToken?.(text)
+	})
+	return text
 }
 
 function useRecord<T>() {
@@ -101,26 +152,17 @@ export function useSummaries(queue: TranscribeQueue): Summaries {
 			setDraft(job.id, '')
 			setShowSummary(job.id)
 			try {
-				const values = { language: appLanguageName(), speakers: speakersOf(job) }
-				const frame = fillPrompt(template, { ...values, transcript: '' })
-				const transcript = wantsTimestamps(template) ? timedTranscriptOf(job) : transcriptOf(job)
-				const chunks = chunkLines(transcript.split('\n'), frame, connection.contextTokens)
-				let source = chunks[0]
-				if (chunks.length > 1) {
-					const parts: string[] = []
-					for (const [index, chunk] of chunks.entries()) {
-						setProgressFor(job.id, { done: index, total: chunks.length })
-						parts.push((await client.ask(fillPrompt(template, { ...values, transcript: chunk }))).trim())
-					}
-					setProgressFor(job.id, { done: chunks.length, total: chunks.length })
-					source = joinParts(parts)
-				}
-				let text = ''
-				await client.stream(fillPrompt(template, { ...values, transcript: source }), (token) => {
-					text += token
-					setDraft(job.id, text)
-				})
-				text = text.trim()
+				const text = (
+					await runSummary(client, template, {
+						language: appLanguageName(),
+						speakers: speakersOf(job),
+						transcript: () => transcriptOf(job),
+						timedTranscript: () => timedTranscriptOf(job),
+						contextTokens: connection.contextTokens,
+						onProgress: (done, total) => setProgressFor(job.id, { done, total }),
+						onToken: (draft) => setDraft(job.id, draft),
+					})
+				).trim()
 				if (!text) throw new Error(m.summaryFailed())
 				queue.setJobSummary(job.id, text)
 				return true
