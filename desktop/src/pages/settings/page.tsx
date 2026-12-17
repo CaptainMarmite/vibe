@@ -1,28 +1,14 @@
 import { ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { m } from '~/paraglide/messages.js'
-import {
-	ArrowLeft,
-	ArrowUpRight,
-	Bot,
-	Cpu,
-	Globe,
-	Keyboard,
-	Mic,
-	ShieldCheck,
-	SlidersHorizontal,
-	Smartphone,
-	Sparkles,
-	Terminal,
-	Wrench,
-	X,
-} from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Bot, Cpu, Globe, Keyboard, Mic, ShieldCheck, SlidersHorizontal, Smartphone, Terminal, Wrench, X } from 'lucide-react'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import * as config from '~/lib/config'
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
 import { ModifyState } from '~/lib/types'
 import { viewModel } from './view-model'
 import { Button } from '~/components/ui/button'
+import { GoldStar } from '~/components/gold-star'
 import { AdvancedSection } from './sections/advanced'
 import { AutoExportSection } from './sections/auto-export'
 import { ApiSection } from './sections/api'
@@ -74,7 +60,7 @@ export default function SettingsPage({ setVisible, scrollTo }: SettingsPageProps
 		[
 			{ id: 'recording', label: m.recordingSettings(), icon: <Mic className="h-4 w-4" /> },
 			{ id: 'dictation', label: m.navDictation(), icon: <Keyboard className="h-4 w-4" /> },
-			{ id: 'ai', label: m.aiSection(), icon: <Sparkles className="h-4 w-4" /> },
+			{ id: 'ai', label: m.aiSection(), icon: <GoldStar className="h-4 w-4" /> },
 			{ id: 'phone', label: m.phone(), icon: <Smartphone className="h-4 w-4" /> },
 		],
 		[
@@ -163,8 +149,12 @@ export default function SettingsPage({ setVisible, scrollTo }: SettingsPageProps
 										onClick={() => goTo(section.id)}
 										className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm font-medium ${
 											activeSection === section.id
-												? 'bg-primary/10 text-primary'
-												: 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
+												? section.id === 'ai'
+													? 'bg-ai-gold/15 text-ai-gold-ink'
+													: 'bg-primary/10 text-primary'
+												: section.id === 'ai'
+													? 'text-ai-gold-ink hover:bg-ai-gold/10'
+													: 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
 										}`}>
 										<span className={activeSection === section.id ? 'text-primary' : 'text-muted-foreground'}>{section.icon}</span>
 										<span className="truncate">{section.label}</span>
@@ -216,11 +206,17 @@ export default function SettingsPage({ setVisible, scrollTo }: SettingsPageProps
 								</motion.div>
 							)}
 						</AnimatePresence>
-						<h2 className="text-xl font-semibold">{subpage ? subpages[subpage].title : sections.find((s) => s.id === activeSection)?.label}</h2>
+						<h2 className="flex items-center gap-2 text-xl font-semibold">
+							{(subpage ? subpages[subpage].section : activeSection) === 'ai' && <GoldStar className="h-5 w-5" />}
+							{subpage ? subpages[subpage].title : sections.find((s) => s.id === activeSection)?.label}
+						</h2>
 						<div ref={setHeaderSlot} className="ms-auto flex shrink-0 items-center ps-3" />
 					</div>
 					<div ref={viewportRef} className="overflow-hidden">
-						<div ref={contentRef} className="flow-root">
+						{/* The AI pages wear the AI's gold: their switches turn gold when on. */}
+						<div
+							ref={contentRef}
+							className={(subpage ? subpages[subpage].section : activeSection) === 'ai' ? 'ai-gold-scope flow-root' : 'flow-root'}>
 							{subpage === 'whisper-options' && <WhisperOptionsSection vm={vm} />}
 							{subpage === 'audio-processing' && <AudioProcessingSection vm={vm} />}
 							{subpage === 'auto-export' && <AutoExportSection vm={vm} />}

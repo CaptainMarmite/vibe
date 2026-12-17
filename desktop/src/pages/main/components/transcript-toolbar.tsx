@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown, Download, NotebookPen, Pencil, PilcrowLeft, PilcrowRight, Plus, Search, Settings2, Sparkles, X } from 'lucide-react'
+import { AudioLines, ChevronDown, Download, Pencil, PilcrowLeft, PilcrowRight, Plus, Search, Settings2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { m } from '~/paraglide/messages.js'
 import { usePreferenceProvider } from '~/providers/preference'
 import { Button } from '~/components/ui/button'
 import ResummarizeDialog from '~/components/resummarize-dialog'
+import { GoldStar } from '~/components/gold-star'
 import { Popover, PopoverContent, PopoverTrigger } from '~/components/ui/popover'
 import { Spinner } from '~/components/ui/spinner'
 import { Switch } from '~/components/ui/switch'
@@ -62,7 +63,9 @@ function ViewOptions({ options }: { options: TranscriptViewOptions }) {
 									onClick={() => options.setLines(lines.value)}
 									className={cn(
 										'flex-1 cursor-pointer rounded-full py-1 text-[12px] font-medium transition-colors duration-150',
-										options.lines === lines.value ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+										options.lines === lines.value
+											? 'bg-background text-foreground shadow-sm'
+											: 'text-muted-foreground hover:text-foreground',
 									)}>
 									{lines.label()}
 								</button>
@@ -125,10 +128,45 @@ function ViewOptions({ options }: { options: TranscriptViewOptions }) {
 }
 
 /**
+ * Transcript or summary, side by side in the toolbar: the transcript in blue, the summary in gold
+ * with its star, so the AI's text is never mistaken for what was said.
+ */
+function ViewSwitch({ tab, setTab }: { tab: TranscriptTab; setTab: (tab: TranscriptTab) => void }) {
+	return (
+		<div role="tablist" className="me-1 inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 p-0.5">
+			<button
+				type="button"
+				role="tab"
+				aria-selected={tab === 'transcript'}
+				onClick={() => setTab('transcript')}
+				className={cn(
+					'flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition-colors duration-150',
+					tab === 'transcript' ? 'transcript-blue-surface' : 'border border-transparent text-primary hover:bg-primary/10',
+				)}>
+				<AudioLines className="h-3.5 w-3.5" />
+				{m.segmentsTab()}
+			</button>
+			<button
+				type="button"
+				role="tab"
+				aria-selected={tab === 'summary'}
+				onClick={() => setTab('summary')}
+				className={cn(
+					'flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition-colors duration-150',
+					tab === 'summary' ? 'ai-gold-surface' : 'border border-transparent text-ai-gold-ink hover:bg-ai-gold/15',
+				)}>
+				<GoldStar className="h-3.5 w-3.5" tone={tab === 'summary' ? 'light' : 'gold'} />
+				{m.summaryTab()}
+			</button>
+		</div>
+	)
+}
+
+/**
  * Everything the AI step can do for the open transcript, behind one icon — same popover grammar as
  * the view options, so the toolbar keeps its shape whether or not a summary exists.
  */
-function SummaryMenu({ job, tab, setTab }: { job: Job | null; tab: TranscriptTab; setTab: (tab: TranscriptTab) => void }) {
+function SummaryMenu({ job }: { job: Job | null }) {
 	const { summaries } = useSession()
 	const [open, setOpen] = useState(false)
 	const [promptOpen, setPromptOpen] = useState(false)
@@ -163,8 +201,16 @@ function SummaryMenu({ job, tab, setTab }: { job: Job | null; tab: TranscriptTab
 				<Tooltip>
 					<TooltipTrigger asChild>
 						<PopoverTrigger asChild>
-							<Button variant="ghost" size="sm" className="rounded-full px-3 text-[13px] font-medium" aria-label={actionLabel}>
-								{summarizing ? <Spinner className="h-3.5 w-3.5" /> : <NotebookPen className="h-3.5 w-3.5" />}
+							{/* Full gold until there is a summary; then the gold tab carries it and this steps back. */}
+							<Button
+								variant={hasSummary ? 'ghost' : 'gold'}
+								size="sm"
+								className={cn(
+									'h-8 rounded-full px-3 text-[13px] font-semibold',
+									hasSummary ? 'ai-gold-soft hover:bg-ai-gold/20 hover:text-ai-gold-ink' : 'hover:text-ai-gold-on',
+								)}
+								aria-label={actionLabel}>
+								{summarizing ? <Spinner className="h-3.5 w-3.5" /> : <GoldStar className="h-4 w-4" tone={hasSummary ? 'gold' : 'light'} />}
 								{actionLabel}
 							</Button>
 						</PopoverTrigger>
@@ -172,34 +218,20 @@ function SummaryMenu({ job, tab, setTab }: { job: Job | null; tab: TranscriptTab
 					<TooltipContent>{actionLabel}</TooltipContent>
 				</Tooltip>
 				<PopoverContent align="end" className="w-64 rounded-2xl p-4">
-					<p className="mb-2 text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{m.aiSection()}</p>
+					<p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.08em] text-ai-gold-ink uppercase">
+						<GoldStar className="h-3.5 w-3.5" />
+						{m.aiSection()}
+					</p>
 
 					<div className="space-y-3">
-						{hasSummary && (
-							<div className="inline-flex w-full items-center gap-1 rounded-full border border-border bg-muted/50 p-1">
-								{(['transcript', 'summary'] as const).map((value) => (
-									<button
-										key={value}
-										type="button"
-										onClick={() => setTab(value)}
-										className={cn(
-											'flex-1 cursor-pointer rounded-full py-1 text-[12px] font-medium transition-colors duration-150',
-											tab === value ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
-										)}>
-										{value === 'transcript' ? m.segmentsTab() : m.summaryTab()}
-									</button>
-								))}
-							</div>
-						)}
-
-						<div className={cn('space-y-0.5', hasSummary && 'border-t border-border pt-2')}>
+						<div className="space-y-0.5">
 							{canSummarize && (
 								<button
 									type="button"
 									disabled={summarizing}
 									onClick={() => run()}
-									className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 text-start text-sm text-foreground transition-colors duration-150 hover:bg-muted/70 disabled:pointer-events-none disabled:opacity-50">
-									<Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
+									className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 text-start text-sm text-foreground transition-colors duration-150 hover:bg-ai-gold/15 disabled:pointer-events-none disabled:opacity-50">
+									<GoldStar className="h-4 w-4" />
 									{summaryError ? m.retrySummary() : hasSummary ? m.regenerateSummary() : m.summarizeTranscript()}
 								</button>
 							)}
@@ -211,8 +243,8 @@ function SummaryMenu({ job, tab, setTab }: { job: Job | null; tab: TranscriptTab
 										setOpen(false)
 										setPromptOpen(true)
 									}}
-									className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 text-start text-sm text-foreground transition-colors duration-150 hover:bg-muted/70 disabled:pointer-events-none disabled:opacity-50">
-									<Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+									className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 text-start text-sm text-foreground transition-colors duration-150 hover:bg-ai-gold/15 disabled:pointer-events-none disabled:opacity-50">
+									<Pencil className="h-3.5 w-3.5 text-ai-gold-ink" />
 									{m.customizeSummary()}
 								</button>
 							)}
@@ -335,6 +367,7 @@ export default function TranscriptToolbar({
 							exit={{ opacity: 0, y: -4 }}
 							transition={{ duration: 0.15, ease: 'easeOut' }}
 							className="flex w-full items-center gap-1">
+							{(job?.summary || tab === 'summary') && <ViewSwitch tab={tab} setTab={setTab} />}
 							{queue.jobs.length > 1 ? (
 								/* A batch: the same word, with everything that writes files behind it. */
 								<DropdownMenu>
@@ -386,7 +419,7 @@ export default function TranscriptToolbar({
 								<Search className="h-3.5 w-3.5" />
 							</Button>
 
-							<SummaryMenu job={job} tab={tab} setTab={setTab} />
+							<SummaryMenu job={job} />
 
 							<ViewOptions options={options} />
 

@@ -3,7 +3,7 @@ import { m } from '~/paraglide/messages.js'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '~/components/ui/dialog'
 import { Button } from '~/components/ui/button'
 import { Textarea } from '~/components/ui/textarea'
-import { Sparkles } from 'lucide-react'
+import { GoldStar } from '~/components/gold-star'
 import { PLACEHOLDERS, presets } from '~/lib/ai'
 import { presetLabel } from '~/pages/settings/sections/ai'
 import { usePreferenceProvider } from '~/providers/preference'
@@ -43,13 +43,16 @@ export default function ResummarizeDialog({ onSubmit, loading, open: openProp, o
 			{!controlled && (
 				<DialogTrigger asChild>
 					<Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground" disabled={loading}>
-						<Sparkles className="h-4 w-4" />
+						<GoldStar className="h-4 w-4" />
 					</Button>
 				</DialogTrigger>
 			)}
 			<DialogContent className="max-w-lg rounded-2xl border-border/60 bg-card/95 p-6 shadow-xl">
 				<DialogHeader>
-					<DialogTitle className="text-lg font-semibold">{m.customizeSummary()}</DialogTitle>
+					<DialogTitle className="flex items-center gap-2 text-lg font-semibold">
+						<GoldStar className="h-5 w-5" />
+						{m.customizeSummary()}
+					</DialogTitle>
 				</DialogHeader>
 				<div className="space-y-4 pt-2">
 					<div className="flex flex-wrap gap-1.5">
@@ -63,7 +66,7 @@ export default function ResummarizeDialog({ onSubmit, loading, open: openProp, o
 								}}
 								className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
 									selected === preset.id
-										? 'border-primary bg-primary/10 text-primary'
+										? 'border-ai-gold bg-ai-gold/15 text-ai-gold-ink'
 										: 'border-border/65 bg-background/50 text-muted-foreground hover:bg-accent/40'
 								}`}>
 								{presetLabel(preset.id)}
@@ -84,7 +87,8 @@ export default function ResummarizeDialog({ onSubmit, loading, open: openProp, o
 						{!isValid && <p className="text-xs text-destructive">{m.promptMustContainPlaceholder({ placeholder: PLACEHOLDERS.transcript })}</p>}
 					</div>
 
-					<Button onMouseDown={handleSubmit} disabled={!isValid || loading} className="w-full">
+					<Button variant="gold" onMouseDown={handleSubmit} disabled={!isValid || loading} className="w-full">
+						<GoldStar className="h-4 w-4" tone="light" />
 						{loading ? m.summarizeLoading() : m.summarizeTranscript()}
 					</Button>
 				</div>
