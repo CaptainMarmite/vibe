@@ -1,4 +1,5 @@
-import { ArrowUp, Sparkles, X } from 'lucide-react'
+import { ArrowUp, X } from 'lucide-react'
+import { GoldStar } from '~/components/gold-star'
 import SafeMarkdown from '~/components/safe-markdown'
 import { useEffect, useRef, useState } from 'react'
 import { m } from '~/paraglide/messages.js'
@@ -15,7 +16,7 @@ function Streaming({ text, size }: { text: string; size: TranscriptViewOptions['
 	return (
 		<div className={cn('prose prose-neutral max-w-none dark:prose-invert', textSizeClass[size])}>
 			<SafeMarkdown>{text}</SafeMarkdown>
-			<span aria-hidden className="ms-0.5 inline-block h-[1em] w-[2px] animate-pulse bg-foreground/60 align-text-bottom" />
+			<span aria-hidden className="ms-0.5 inline-block h-[1em] w-[2px] animate-pulse bg-ai-gold align-text-bottom" />
 		</div>
 	)
 }
@@ -63,7 +64,10 @@ export default function SummaryView({ job, options }: { job: Job; options: Trans
 		<div className="relative flex h-full min-h-0 flex-col">
 			<div ref={scrollRef} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
 				<div dir={preference.textAreaDirection} className={cn('mx-auto w-full max-w-[86ch] px-8 py-10 xl:max-w-[96ch]', canAsk && 'pb-28')}>
-					<p className="mb-8 text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{m.summaryTab()}</p>
+					<p className="mb-8 flex items-center gap-2 text-[11px] font-semibold tracking-[0.08em] text-ai-gold-ink uppercase">
+						<GoldStar className="h-4 w-4" />
+						{m.summaryTab()}
+					</p>
 
 					{summarizing && progress && progress.done < progress.total && (
 						<div className="mb-6 space-y-2">
@@ -71,9 +75,9 @@ export default function SummaryView({ job, options }: { job: Job; options: Trans
 								<Spinner className="h-3.5 w-3.5" />
 								{m.summarizeLoading()} · {m.summaryPart({ done: String(progress.done + 1), total: String(progress.total) })}
 							</p>
-							<div className="h-1 w-48 overflow-hidden rounded-full bg-muted-foreground/15">
+							<div className="h-1 w-48 overflow-hidden rounded-full bg-ai-gold/15">
 								<div
-									className="h-full rounded-full bg-primary/70 transition-[width] duration-300"
+									className="h-full rounded-full bg-gradient-to-r from-ai-gold to-ai-gold-ink transition-[width] duration-300"
 									style={{ width: `${(progress.done / progress.total) * 100}%` }}
 								/>
 							</div>
@@ -104,14 +108,19 @@ export default function SummaryView({ job, options }: { job: Job; options: Trans
 					)}
 
 					{(thread.length > 0 || asking) && (
-						<section className="mt-12 border-t border-border/60 pt-8">
-							<p className="mb-5 text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{m.askTranscript()}</p>
+						<section className="mt-12 border-t border-ai-gold/30 pt-8">
+							<p className="mb-5 flex items-center gap-2 text-[11px] font-semibold tracking-[0.08em] text-ai-gold-ink uppercase">
+								<GoldStar className="h-3.5 w-3.5" />
+								{m.askTranscript()}
+							</p>
 
 							<div className="space-y-6">
 								{thread.map((entry, index) => (
 									<div key={index} className="group">
 										<div className="flex items-start gap-3">
-											<p className="flex-1 rounded-2xl bg-muted/60 px-4 py-2.5 text-sm text-foreground">{entry.question}</p>
+											<p className="flex-1 rounded-2xl border border-ai-gold/30 bg-ai-gold/10 px-4 py-2.5 text-sm text-foreground">
+												{entry.question}
+											</p>
 											<button
 												type="button"
 												onClick={() => summaries.removeThreadEntry(job, index)}
@@ -127,13 +136,17 @@ export default function SummaryView({ job, options }: { job: Job; options: Trans
 								))}
 								{asking && (
 									<div>
-										{sent && <p className="mb-3 rounded-2xl bg-muted/60 px-4 py-2.5 text-sm text-foreground">{sent}</p>}
+										{sent && (
+											<p className="mb-3 rounded-2xl border border-ai-gold/30 bg-ai-gold/10 px-4 py-2.5 text-sm text-foreground">
+												{sent}
+											</p>
+										)}
 										{answerDraft ? (
 											<Streaming text={answerDraft} size={options.textSize} />
 										) : (
 											<p className="flex items-center gap-2 text-sm text-muted-foreground">
 												<Spinner className="h-3.5 w-3.5" />
-												<Sparkles className="h-3.5 w-3.5" />
+												<GoldStar className="h-4 w-4 animate-pulse" />
 											</p>
 										)}
 									</div>
@@ -154,7 +167,8 @@ export default function SummaryView({ job, options }: { job: Job; options: Trans
 							event.preventDefault()
 							send()
 						}}
-						className="pointer-events-auto mx-auto flex w-[calc(100%-4rem)] max-w-[calc(86ch-4rem)] items-end gap-2 rounded-2xl border border-border bg-card px-3 py-2 shadow-lg xl:max-w-[calc(96ch-4rem)]">
+						className="pointer-events-auto mx-auto flex w-[calc(100%-4rem)] max-w-[calc(86ch-4rem)] items-end gap-2 rounded-2xl border border-ai-gold/45 bg-card px-3 py-2 shadow-lg transition-shadow focus-within:ring-2 focus-within:ring-ai-gold/30 xl:max-w-[calc(96ch-4rem)]">
+						<GoldStar className="mb-1.5 h-4 w-4" />
 						<textarea
 							ref={inputRef}
 							value={question}
@@ -171,6 +185,7 @@ export default function SummaryView({ job, options }: { job: Job; options: Trans
 						/>
 						<Button
 							type="submit"
+							variant="gold"
 							size="iconSm"
 							className="h-7 w-7 shrink-0 rounded-full"
 							disabled={!question.trim() || asking}

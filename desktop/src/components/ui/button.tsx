@@ -15,6 +15,8 @@ const buttonVariants = cva(
 				secondary: 'bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/86',
 				ghost: 'hover:bg-accent/65 hover:text-accent-foreground',
 				link: 'text-primary underline-offset-4 hover:underline',
+				/** Anything the AI does: summary, questions, AI settings. */
+				gold: 'ai-gold-surface',
 			},
 			size: {
 				default: 'h-11 px-4 py-2 text-sm',
