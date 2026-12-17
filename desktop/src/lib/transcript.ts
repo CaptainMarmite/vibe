@@ -92,6 +92,13 @@ export function asText(segments: Segment[], speakerLabel: string = 'Speaker', sp
 	}, '')
 }
 
+/** One line per segment, each starting with `[mm:ss]` (or `[hh:mm:ss]`), for prompts that cite moments. */
+export function asTimedText(segments: Segment[], speakerLabel: string = 'Speaker', speakerNames?: SpeakerNames) {
+	return segments.reduce((transcript, segment) => {
+		return transcript + `[${formatTimestamp(segment.start, false, '.', false)}] ${speakerPrefix(segment, speakerLabel, speakerNames)}${segment.text.trim()}\n`
+	}, '')
+}
+
 export function normalizeWhitespace(text: string) {
 	return text.replace(/\s+/g, ' ').trim()
 }
